@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>File Doctor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23163832' width='32' height='32' rx='4'/%3E%3Cpath d='M14 6h4v8h8v4h-8v8h-4v-8H6v-4h8z' fill='%23f4efe4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="cross" aria-hidden="true"></span>
+      <div>
+        <p class="eyebrow">On this machine</p>
+        <h1>File Doctor</h1>
+      </div>
+    </div>
+    <p class="lede">Tell a file from its bytes, price a deeper look, and ask the signature scanners. Nothing here is opened in Word, a PDF reader, or a shell.</p>
+  </header>
+
+  <main>
+    <section class="panel drop-panel">
+      <form id="scan-form">
+        <div id="drop" class="drop" tabindex="0" role="button" aria-label="Drop files or a folder">
+          <p class="drop-title">Drop files or a folder</p>
+          <p class="drop-copy">Or choose them. A folder is scanned file by file. The bytes stay in a temp directory on this host and are deleted when the report is done.</p>
+          <div class="drop-actions">
+            <label class="button">
+              Choose files
+              <input id="file-input" type="file" multiple>
+            </label>
+            <label class="button button-quiet">
+              Choose a folder
+              <input id="dir-input" type="file" webkitdirectory directory multiple>
+            </label>
+          </div>
+        </div>
+
+        <div class="options">
+          <label class="check">
+            <input id="cloud" type="checkbox">
+            <span>
+              <strong>Highlight the cloud plan</strong>
+              <small>Shows what a model write-up would cost. It does not call a model and does not upload the file.</small>
+            </span>
+          </label>
+          <label class="field">
+            <span>Cloud model</span>
+            <select id="model" name="model"></select>
+          </label>
+          <label class="check">
+            <input id="vt" type="checkbox">
+            <span>
+              <strong>VirusTotal hash lookup</strong>
+              <small id="vt-help">Sends the SHA-256 only, and only if VIRUSTOTAL_API_KEY is set. Off by default.</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="submit-row">
+          <button id="go" class="button button-solid" type="submit" disabled>Scan</button>
+          <p id="status" class="status" aria-live="polite">Waiting for files.</p>
+        </div>
+      </form>
+    </section>
+
+    <p id="error" class="banner" hidden></p>
+
+    <section id="estimate" class="panel" hidden>
+      <div class="panel-head">
+        <h2>Estimate</h2>
+        <p id="estimate-note"></p>
+      </div>
+      <div id="estimate-body"></div>
+    </section>
+
+    <section id="results" hidden>
+      <div class="panel-head">
+        <h2>Per-file report</h2>
+        <p id="summary"></p>
+      </div>
+      <div id="cards"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p id="engines">Checking local engines…</p>
+    <p>Signature scanners miss malware they have never seen. A clean result means these signatures did not match. It does not mean the file is safe to run.</p>
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>

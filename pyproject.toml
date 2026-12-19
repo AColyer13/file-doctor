@@ -1,0 +1,38 @@
+[project]
+name = "filedoctor"
+version = "0.1.0"
+description = "Debug files, estimate local versus cloud analysis cost, and scan for malware without uploading contents."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{name = "Adam Colyer"}]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "python-multipart>=0.0.12",
+  "pyyaml>=6.0.2",
+  "pypdf>=5.1",
+  "pillow>=11.0",
+  "yara-python>=4.5,<4.6",
+  "olefile>=0.47",
+  "defusedxml>=0.7.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "httpx>=0.27"]
+
+[project.scripts]
+filedoctor = "filedoctor.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["filedoctor*"]
+
+[tool.setuptools.package-data]
+filedoctor = ["web/*", "rules/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
