@@ -1,0 +1,170 @@
+# File Doctor price sheet. Amounts are US dollars.
+# File Doctor does not fetch prices at runtime. Edit this file when a provider
+# changes a rate. Each model records the page the number came from and the day
+# it was read (2026-11-11).
+#
+# Token rates below are standard (not batch, flex, priority, or regional) prices
+# per 1,000,000 tokens. Cached-input discounts are not included.
+# OpenAI figures are the standard Input / Output columns, not the long-context
+# or Fast columns: https://developers.openai.com/api/docs/pricing
+# Anthropic figures are Claude API global base rates:
+# https://platform.claude.com/docs/en/about-claude/pricing
+# Google figures are Gemini Developer API paid-tier standard rates:
+# https://ai.google.dev/gemini-api/docs/pricing
+
+tokens:
+  # OpenAI's published rule of thumb: about 4 characters per token for English text.
+  chars_per_token: 4
+  # Fixed prompt that would wrap a file if a cloud model were asked to write a report.
+  prompt_overhead_tokens: 350
+  # Assumed completion size per file. Real completions vary. Thinking tokens on
+  # Gemini are billed as output; this allowance does not add extra thinking tokens.
+  output_tokens_per_file: 800
+  # Binary files are not priced as raw bytes. A cloud run would send a structural
+  # summary (type, size, headers, parser findings), not the file body.
+  binary_summary_tokens: 1200
+
+local:
+  # ClamAV and YARA have no per-scan license fee.
+  usd: "0"
+  notes: >-
+    Local CPU time is a planning model owned by this config, not a published
+    benchmark. clamscan pays a process start on every file; clamd is used when
+    its socket is present.
+  cpu_ms:
+    base: 50
+    per_file: 35
+    per_mb_parse: 20
+    per_mb_yara: 12
+    clamscan: 250
+    clamd: 40
+
+scanners:
+  # Source: https://docs.virustotal.com/reference/public-vs-premium-api
+  # Read: 2026-11-11
+  # The public API has no per-request price. It allows 500 requests/day and
+  # 4 requests/minute, and must not be used in commercial products or services.
+  # Premium is sold as a subscription. VirusTotal does not publish a per-hash
+  # rate; put your contracted per-lookup price in usd_per_lookup if you have one.
+  - id: virustotal-hash-lookup
+    provider: virustotal
+    uploads_content: false
+    usd_per_lookup: "0"
+    source_url: https://docs.virustotal.com/reference/public-vs-premium-api
+    source_date: "2026-11-11"
+    env_var: VIRUSTOTAL_API_KEY
+    rate_limit: "500/day and 4/minute on the public API"
+    notes: >-
+      Hash lookup only (GET /api/v3/files/{sha256}). File Doctor never POSTs
+      file bytes to VirusTotal. A full cloud estimate includes one lookup per
+      file. The lookup runs only when you pass --vt or tick the checkbox.
+
+models:
+  # Source: https://developers.openai.com/api/docs/pricing
+  # Read: 2026-11-11. Standard tier, short/simple input and output columns.
+  - id: gpt-4o-mini
+    provider: openai
+    source_url: https://developers.openai.com/api/docs/pricing
+    source_date: "2026-11-11"
+    notes: Standard tier. Batch is cheaper and is not what this row prices.
+    tiers:
+      - input_usd_per_million: "0.15"
+        output_usd_per_million: "0.60"
+
+  # Source: https://developers.openai.com/api/docs/pricing
+  # Read: 2026-11-11.
+  - id: gpt-4.1-mini
+    provider: openai
+    default: true
+    source_url: https://developers.openai.com/api/docs/pricing
+    source_date: "2026-11-11"
+    notes: Standard tier. This is the default model for the headline cloud figure.
+    tiers:
+      - input_usd_per_million: "0.40"
+        output_usd_per_million: "1.60"
+
+  # Source: https://developers.openai.com/api/docs/pricing
+  # Read: 2026-11-11.
+  - id: gpt-4.1
+    provider: openai
+    source_url: https://developers.openai.com/api/docs/pricing
+    source_date: "2026-11-11"
+    notes: Standard tier.
+    tiers:
+      - input_usd_per_million: "2.00"
+        output_usd_per_million: "8.00"
+
+  # Source: https://platform.claude.com/docs/en/about-claude/pricing
+  # Read: 2026-11-11. Global Claude API base rates, not US-only and not batch.
+  - id: claude-haiku-5.5
+    provider: anthropic
+    source_url: https://platform.claude.com/docs/en/about-claude/pricing
+    source_date: "2026-11-11"
+    notes: >-
+      Prompts up to 100,000 tokens use the lower rate. Prompts over 100,000
+      tokens use the higher rate. Cache writes are not included.
+    tiers:
+      - max_input_tokens: 100000
+        input_usd_per_million: "0.10"
+        output_usd_per_million: "0.50"
+      - input_usd_per_million: "0.50"
+        output_usd_per_million: "2.50"
+
+  # Source: https://platform.claude.com/docs/en/about-claude/pricing
+  # Read: 2026-11-11.
+  - id: claude-sonnet-5.5
+    provider: anthropic
+    source_url: https://platform.claude.com/docs/en/about-claude/pricing
+    source_date: "2026-11-11"
+    notes: Standard global base rate. The launch price is now the standing price.
+    tiers:
+      - input_usd_per_million: "2.00"
+        output_usd_per_million: "10.00"
+
+  # Source: https://ai.google.dev/gemini-api/docs/pricing
+  # Read: 2026-11-11. Paid tier, standard column. Text / image / video / audio input.
+  - id: gemini-3.5-flash-lite
+    provider: google
+    source_url: https://ai.google.dev/gemini-api/docs/pricing
+    source_date: "2026-11-11"
+    notes: >-
+      Paid standard tier. Output price includes thinking tokens; this sheet
+      does not add thinking tokens beyond output_tokens_per_file. Grounding
+      with Google Search is a separate fee and is not included.
+    tiers:
+      - input_usd_per_million: "0.30"
+        output_usd_per_million: "2.50"
+
+  # Source: https://ai.google.dev/gemini-api/docs/pricing
+  # Read: 2026-11-11. Paid standard tier. The page lists a rate through
+  # 2026-12-31 and a higher rate starting 2027-01-01.
+  - id: gemini-3.8-flash
+    provider: google
+    source_url: https://ai.google.dev/gemini-api/docs/pricing
+    source_date: "2026-11-11"
+    notes: Paid standard tier. Output includes thinking tokens. Grounding is extra.
+    tiers:
+      - effective_until: "2026-12-31"
+        input_usd_per_million: "0.75"
+        output_usd_per_million: "3.75"
+      - effective_from: "2027-01-01"
+        input_usd_per_million: "1.50"
+        output_usd_per_million: "7.50"
+
+  # Source: https://ai.google.dev/gemini-api/docs/pricing
+  # Read: 2026-11-11. Paid standard tier. The page lists a promotional rate
+  # through 2026-11-30 and a higher rate starting 2026-12-01. Not on the free tier.
+  - id: gemini-4-argon
+    provider: google
+    source_url: https://ai.google.dev/gemini-api/docs/pricing
+    source_date: "2026-11-11"
+    notes: >-
+      Paid standard tier. The model description says long-decode generation up
+      to 1M tokens. Output includes thinking tokens. Grounding is extra.
+    tiers:
+      - effective_until: "2026-11-30"
+        input_usd_per_million: "2.00"
+        output_usd_per_million: "10.00"
+      - effective_from: "2026-12-01"
+        input_usd_per_million: "4.00"
+        output_usd_per_million: "20.00"

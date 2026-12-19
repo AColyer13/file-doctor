@@ -1,0 +1,14 @@
+# Safety limits. File Doctor refuses to open anything past these caps and
+# does not launch the file in its native application.
+max_file_bytes: 26214400
+max_files: 500
+max_archive_members: 2000
+max_archive_uncompressed_bytes: 104857600
+max_compression_ratio: 100
+max_member_bytes: 8388608
+max_image_pixels: 20000000
+parse_timeout_seconds: 8
+max_csv_rows: 100000
+yara_timeout_seconds: 15
+clam_timeout_seconds: 120
+vt_timeout_seconds: 20

@@ -1,0 +1,12 @@
+.venv
+.git
+.pytest_cache
+.mypy_cache
+__pycache__
+*.pyc
+agent-tools
+tests
+.gitignore
+*.md
+!README.md
+.env
