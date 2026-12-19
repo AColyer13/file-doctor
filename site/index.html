@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>File Doctor — local file diagnostics</title>
+  <meta name="description" content="File Doctor identifies file types, reports format errors, estimates local versus cloud analysis cost, and triages malware without uploading file contents.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/" data-nav>
+        <span class="mark" aria-hidden="true"></span>
+        <span class="brand-text">
+          <span class="brand-kicker">local diagnostics</span>
+          <strong>File Doctor</strong>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="nav" aria-label="Primary">
+        <a href="#/" data-nav>Overview</a>
+        <a href="#/pipeline" data-nav>Pipeline</a>
+        <a href="#/docs" data-nav>Docs</a>
+        <a href="#/docs/quick-start" data-nav>Quick start</a>
+        <a href="#/docs/config" data-nav>Config</a>
+        <a href="#/docs/security" data-nav>Security</a>
+      </nav>
+      <div class="top-actions">
+        <label class="search-wrap">
+          <span class="sr-only">Search documentation</span>
+          <input id="search" type="search" placeholder="Search docs" autocomplete="off">
+        </label>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">Theme</button>
+        <a class="ghost-link" href="https://github.com/AColyer13/file-doctor">GitHub</a>
+      </div>
+    </div>
+    <div id="search-panel" class="search-panel" hidden></div>
+  </header>
+  <main id="main" class="main">
+    <div id="app" class="app-shell">
+      <p class="boot">Loading compiled repository data…</p>
+    </div>
+  </main>
+  <footer class="footer">
+    <p>Compiled from this repository. File contents are not uploaded. A clean verdict means these signatures did not match.</p>
+    <p class="mono" id="footer-meta">filedoctor</p>
+  </footer>
+  <script src="./assets/app.js"></script>
+</body>
+</html>
