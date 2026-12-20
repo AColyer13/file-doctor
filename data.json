@@ -1,0 +1,436 @@
+{
+  "generatedFrom": [
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+    "Dockerfile",
+    "docker/entrypoint.sh",
+    "scripts/fetch-yara-rules.sh",
+    "config/limits.yaml",
+    "config/pricing.yaml",
+    "filedoctor/__init__.py",
+    "filedoctor/cli.py",
+    "filedoctor/engine.py",
+    "filedoctor/identify.py",
+    "filedoctor/parsers.py",
+    "filedoctor/malware.py",
+    "filedoctor/pricing.py",
+    "filedoctor/traits.py",
+    "filedoctor/sandbox.py",
+    "filedoctor/webapp.py",
+    "filedoctor/web/index.html",
+    "filedoctor/rules/README.md",
+    "filedoctor/rules/MALW_Eicar.yar",
+    "tests/fixtures/README.md",
+    "tests/test_scan.py",
+    "tests/test_web.py",
+    "third_party/yara-rules/README.md",
+    ".github/workflows/test.yml"
+  ],
+  "name": "File Doctor",
+  "package": "filedoctor",
+  "version": "0.1.0",
+  "description": "Debug files, estimate local versus cloud analysis cost, and scan for malware without uploading contents.",
+  "license": "MIT",
+  "requiresPython": ">=3.11",
+  "author": "Adam Colyer",
+  "dependencies": [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "python-multipart>=0.0.12",
+    "pyyaml>=6.0.2",
+    "pypdf>=5.1",
+    "pillow>=11.0",
+    "yara-python>=4.5,<4.6",
+    "olefile>=0.47",
+    "defusedxml>=0.7.1"
+  ],
+  "optionalDev": [
+    "pytest>=8.3",
+    "httpx>=0.27"
+  ],
+  "cli": {
+    "description": "Debug files, estimate local versus cloud analysis cost, and scan for malware. File contents are not uploaded.",
+    "commands": [
+      {
+        "name": "scan",
+        "help": "Scan a file or directory"
+      },
+      {
+        "name": "serve",
+        "help": "Run the local web UI"
+      },
+      {
+        "name": "health",
+        "help": "Check config, YARA rules, and ClamAV"
+      }
+    ],
+    "scanFlags": [
+      {
+        "flag": "path",
+        "help": "",
+        "default": null
+      },
+      {
+        "flag": "--cloud",
+        "help": "Highlight the cloud price. Does not upload file contents or call a model.",
+        "default": null
+      },
+      {
+        "flag": "--json",
+        "help": "Print the full report as JSON",
+        "default": null
+      },
+      {
+        "flag": "--vt",
+        "help": "Look up each SHA-256 on VirusTotal. Sends the hash only. Requires VIRUSTOTAL_API_KEY.",
+        "default": null
+      },
+      {
+        "flag": "--model",
+        "help": "Model id from config/pricing.yaml used as the cloud headline",
+        "default": "None"
+      }
+    ],
+    "serveFlags": [
+      {
+        "flag": "--host",
+        "help": "",
+        "default": "\"0.0.0.0\""
+      },
+      {
+        "flag": "--port",
+        "help": "Defaults to $PORT or 8847",
+        "default": "None"
+      }
+    ],
+    "scanPath": true
+  },
+  "env": [
+    {
+      "name": "FILEDOCTOR_CLAMD_SOCKET",
+      "detail": "ClamAV daemon socket. Default /var/run/clamav/clamd.ctl."
+    },
+    {
+      "name": "FILEDOCTOR_PARSE_TIMEOUT",
+      "detail": "Set by the parser sandbox for the child process CPU cap. Not a user-facing switch."
+    },
+    {
+      "name": "FILEDOCTOR_YARA_RULES",
+      "detail": "Extra directory of .yar / .yara files loaded after the bundled rule and third_party/yara-rules."
+    },
+    {
+      "name": "PORT",
+      "detail": "Web UI port. Default 8847. The server listens on 0.0.0.0 so a container platform can route traffic."
+    },
+    {
+      "name": "VIRUSTOTAL_API_KEY",
+      "detail": "Required for --vt and the web checkbox. Lookups send the SHA-256 only."
+    }
+  ],
+  "limits": {
+    "max_file_bytes": 26214400,
+    "max_files": 500,
+    "max_archive_members": 2000,
+    "max_archive_uncompressed_bytes": 104857600,
+    "max_compression_ratio": 100,
+    "max_member_bytes": 8388608,
+    "max_image_pixels": 20000000,
+    "parse_timeout_seconds": 8,
+    "max_csv_rows": 100000,
+    "yara_timeout_seconds": 15,
+    "clam_timeout_seconds": 120,
+    "vt_timeout_seconds": 20
+  },
+  "limitsTable": [
+    {
+      "key": "max_file_bytes",
+      "value": 26214400,
+      "display": "26214400 (25 MB)",
+      "detail": "Maximum bytes per file. Larger files are not opened."
+    },
+    {
+      "key": "max_files",
+      "value": 500,
+      "display": "500",
+      "detail": "Maximum files collected from a directory walk."
+    },
+    {
+      "key": "max_archive_members",
+      "value": 2000,
+      "display": "2000",
+      "detail": "Maximum ZIP members before the archive is treated as unsafe."
+    },
+    {
+      "key": "max_archive_uncompressed_bytes",
+      "value": 104857600,
+      "display": "104857600 (100 MB)",
+      "detail": "Maximum claimed uncompressed ZIP size."
+    },
+    {
+      "key": "max_compression_ratio",
+      "value": 100,
+      "display": "100",
+      "detail": "Compression ratio cap on ZIP members larger than 1 MB."
+    },
+    {
+      "key": "max_member_bytes",
+      "value": 8388608,
+      "display": "8388608 (8 MB)",
+      "detail": "Maximum extracted XML part, and gzip expansion cap together with the archive cap."
+    },
+    {
+      "key": "max_image_pixels",
+      "value": 20000000,
+      "display": "20,000,000 pixels",
+      "detail": "Pillow pixel cap."
+    },
+    {
+      "key": "parse_timeout_seconds",
+      "value": 8,
+      "display": "8 seconds",
+      "detail": "Parser child-process timeout."
+    },
+    {
+      "key": "max_csv_rows",
+      "value": 100000,
+      "display": "100000",
+      "detail": "CSV rows read before the parser stops."
+    },
+    {
+      "key": "yara_timeout_seconds",
+      "value": 15,
+      "display": "15 seconds",
+      "detail": "YARA match timeout."
+    },
+    {
+      "key": "clam_timeout_seconds",
+      "value": 120,
+      "display": "120 seconds",
+      "detail": "ClamAV timeout."
+    },
+    {
+      "key": "vt_timeout_seconds",
+      "value": 20,
+      "display": "20 seconds",
+      "detail": "VirusTotal HTTP timeout."
+    }
+  ],
+  "pricing": {
+    "tokens": {
+      "chars_per_token": 4,
+      "prompt_overhead_tokens": 350,
+      "output_tokens_per_file": 800,
+      "binary_summary_tokens": 1200
+    },
+    "local": {
+      "usd": "0",
+      "notes": "Local CPU time is a planning model owned by this config, not a published benchmark. clamscan pays a process start on every file; clamd is used when its socket is present.",
+      "cpu_ms": {
+        "base": 50,
+        "per_file": 35,
+        "per_mb_parse": 20,
+        "per_mb_yara": 12,
+        "clamscan": 250,
+        "clamd": 40
+      }
+    },
+    "scanners": [
+      {
+        "id": "virustotal-hash-lookup",
+        "provider": "virustotal",
+        "uploads_content": false,
+        "usd_per_lookup": "0",
+        "source_url": "https://docs.virustotal.com/reference/public-vs-premium-api",
+        "source_date": "2026-11-11",
+        "env_var": "VIRUSTOTAL_API_KEY",
+        "rate_limit": "500/day and 4/minute on the public API",
+        "notes": "Hash lookup only (GET /api/v3/files/{sha256}). File Doctor never POSTs file bytes to VirusTotal. A full cloud estimate includes one lookup per file. The lookup runs only when you pass --vt or tick the checkbox."
+      }
+    ],
+    "models": [
+      {
+        "id": "gpt-4o-mini",
+        "provider": "openai",
+        "source_url": "https://developers.openai.com/api/docs/pricing",
+        "source_date": "2026-11-11",
+        "notes": "Standard tier. Batch is cheaper and is not what this row prices.",
+        "tiers": [
+          {
+            "input_usd_per_million": "0.15",
+            "output_usd_per_million": "0.60"
+          }
+        ]
+      },
+      {
+        "id": "gpt-4.1-mini",
+        "provider": "openai",
+        "default": true,
+        "source_url": "https://developers.openai.com/api/docs/pricing",
+        "source_date": "2026-11-11",
+        "notes": "Standard tier. This is the default model for the headline cloud figure.",
+        "tiers": [
+          {
+            "input_usd_per_million": "0.40",
+            "output_usd_per_million": "1.60"
+          }
+        ]
+      },
+      {
+        "id": "gpt-4.1",
+        "provider": "openai",
+        "source_url": "https://developers.openai.com/api/docs/pricing",
+        "source_date": "2026-11-11",
+        "notes": "Standard tier.",
+        "tiers": [
+          {
+            "input_usd_per_million": "2.00",
+            "output_usd_per_million": "8.00"
+          }
+        ]
+      },
+      {
+        "id": "claude-haiku-5.5",
+        "provider": "anthropic",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "source_date": "2026-11-11",
+        "notes": "Prompts up to 100,000 tokens use the lower rate. Prompts over 100,000 tokens use the higher rate. Cache writes are not included.",
+        "tiers": [
+          {
+            "max_input_tokens": 100000,
+            "input_usd_per_million": "0.10",
+            "output_usd_per_million": "0.50"
+          },
+          {
+            "input_usd_per_million": "0.50",
+            "output_usd_per_million": "2.50"
+          }
+        ]
+      },
+      {
+        "id": "claude-sonnet-5.5",
+        "provider": "anthropic",
+        "source_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "source_date": "2026-11-11",
+        "notes": "Standard global base rate. The launch price is now the standing price.",
+        "tiers": [
+          {
+            "input_usd_per_million": "2.00",
+            "output_usd_per_million": "10.00"
+          }
+        ]
+      },
+      {
+        "id": "gemini-3.5-flash-lite",
+        "provider": "google",
+        "source_url": "https://ai.google.dev/gemini-api/docs/pricing",
+        "source_date": "2026-11-11",
+        "notes": "Paid standard tier. Output price includes thinking tokens; this sheet does not add thinking tokens beyond output_tokens_per_file. Grounding with Google Search is a separate fee and is not included.",
+        "tiers": [
+          {
+            "input_usd_per_million": "0.30",
+            "output_usd_per_million": "2.50"
+          }
+        ]
+      },
+      {
+        "id": "gemini-3.8-flash",
+        "provider": "google",
+        "source_url": "https://ai.google.dev/gemini-api/docs/pricing",
+        "source_date": "2026-11-11",
+        "notes": "Paid standard tier. Output includes thinking tokens. Grounding is extra.",
+        "tiers": [
+          {
+            "effective_until": "2026-12-31",
+            "input_usd_per_million": "0.75",
+            "output_usd_per_million": "3.75"
+          },
+          {
+            "effective_from": "2027-01-01",
+            "input_usd_per_million": "1.50",
+            "output_usd_per_million": "7.50"
+          }
+        ]
+      },
+      {
+        "id": "gemini-4-argon",
+        "provider": "google",
+        "source_url": "https://ai.google.dev/gemini-api/docs/pricing",
+        "source_date": "2026-11-11",
+        "notes": "Paid standard tier. The model description says long-decode generation up to 1M tokens. Output includes thinking tokens. Grounding is extra.",
+        "tiers": [
+          {
+            "effective_until": "2026-11-30",
+            "input_usd_per_million": "2.00",
+            "output_usd_per_million": "10.00"
+          },
+          {
+            "effective_from": "2026-12-01",
+            "input_usd_per_million": "4.00",
+            "output_usd_per_million": "20.00"
+          }
+        ]
+      }
+    ]
+  },
+  "readme": "# File Doctor\n\nFile Doctor looks at a file or a folder and does three things:\n\n1. **Debug.** It identifies the type from magic bytes, then parses the formats it knows. Errors include a line, a column, or a byte offset when the parser has one.\n2. **Estimate.** Before that parsing, and before ClamAV or YARA run, it prints what a local scan costs (nothing, plus a CPU-time estimate) and what a cloud write-up would cost (configured model token prices, plus a VirusTotal hash-lookup price).\n3. **Malware check.** ClamAV, YARA, SHA-256, and risky structural traits. An optional VirusTotal lookup sends the hash only.\n\nBuilt for Adam Colyer. It runs on your machine, or in the same Docker image on a cloud VM. This build does not upload file contents to a model or to a scanner.\n\n## Local and cloud\n\n**Local** means the parsers, ClamAV, and YARA run here. The dollar cost is `$0`. The CPU figure is a planning model from `config/pricing.yaml` (`local.cpu_ms`), not a measured benchmark. `clamd` is used when its socket exists; otherwise `clamscan` starts a new process per file and is much slower.\n\n**Cloud**, in this project, means two different things:\n\n- Running this same app on a VM or container host. Use the Dockerfile. The scan still happens inside that container.\n- The `--cloud` flag (and the web checkbox). That selects the cloud column as the headline price. It does **not** call an LLM and it does **not** upload bytes. The number is what the configured model would charge for the token estimate, plus the configured scanner lookup price.\n\nToken math, also from the config:\n\n- Text-like files: about 4 characters per token, plus a fixed prompt and a fixed output allowance per file.\n- Binary files: a flat structural-summary token count, not the raw bytes. A real cloud job that uploaded a PDF or a disk image would cost more than this sheet, and this app will not do that upload.\n- Cache discounts, batch rates, regional uplifts, and search-grounding fees are not included.\n- Gemini output prices include thinking tokens. The estimate does not add thinking tokens beyond `output_tokens_per_file`.\n\nPrices were read on **2026-11-11** from the provider pages named in `config/pricing.yaml`. Edit that file when a rate changes. File Doctor does not fetch prices itself. Gemini 4 Argon has a second tier that starts on 2026-12-01, and Gemini 3.8 Flash has one that starts on 2027-01-01, because those pages published both rates. Claude Haiku 5.5 switches to the higher rate above 100,000 input tokens.\n\nVirusTotal's public API has no per-lookup fee (`usd_per_lookup: \"0\"`). It is limited to 500 requests per day and 4 per minute, and the public terms forbid commercial use. Premium plans are subscriptions; VirusTotal does not publish a per-hash price. If you have a contracted rate, put it in `usd_per_lookup`.\n\n## What a scan will and will not trust\n\nBinary types (PDF, images, ZIP, Office packages, PE, ELF, Mach-O, OLE, gzip) come from magic bytes. The extension never overrides that. Text formats share one signature, so JSON, YAML, XML, CSV, and source are classified from the content. The extension is only a hint after the bytes have been read: a file named `notes.json` is validated as JSON, and a file named `photo.jpg` whose bytes are a PE executable is reported as a PE.\n\n| Format | How it is checked |\n| --- | --- |\n| JSON | `json.loads`, with line, column, and offset |\n| YAML | PyYAML safe loader, aliases rejected |\n| XML | defusedxml (entities that expand are rejected) |\n| CSV | column counts, with the row number |\n| Python | `ast.parse` (this compiles nothing and runs nothing) |\n| JS, C-like source | brace and quote balance only |\n| PDF | pypdf, plus a byte scan for JavaScript, launch, and open actions |\n| Images | Pillow, with a pixel cap |\n| Office / ZIP | central directory only until sizes look safe; then small XML parts |\n| OLE | olefile stream list, plus a search for a VBA project |\n| gzip | inflate with a hard output cap |\n| RAR, 7z | recognized, not unpacked |\n\nRisky traits, which make the verdict **suspicious** even when no signature matches:\n\n- Office macros (`vbaProject.bin` or an OLE `_VBA_PROJECT` stream). The macro is not run.\n- Executables whose extension is not an executable extension.\n- Double extensions such as `invoice.pdf.exe`.\n- JavaScript or a launch action inside a PDF. The script is not run.\n- Archive or image bombs (compression ratio, claimed uncompressed size, member count, pixel cap).\n\nVerdicts:\n\n- **malicious** — ClamAV reported a signature, a YARA rule in the malware class matched, or VirusTotal's report has a malicious count.\n- **suspicious** — a high-severity trait, and no signature hit.\n- **clean** — neither of the above. Read the limits below before you treat that as permission to open the file.\n\n## Limits that are true\n\nSignature scanners miss malware they have not seen. A clean result means these signatures did not match. It does not mean the file is safe to run, and File Doctor will not run it to find out.\n\nThe parser sandbox is a child process with a timeout and a CPU rlimit. It is not a virtual machine. A bug in a parser could still crash that child; the parent kills it when the timeout fires. Native apps (Office, Acrobat, image viewers, shells) are never launched.\n\nDefault caps live in `config/limits.yaml`: 25 MB per file, 500 files, 100 MB claimed uncompressed data in a ZIP, compression ratio over 100:1 on members larger than 1 MB, 8 MB per extracted XML part, 20 megapixels. Symlinks discovered while walking a directory are skipped. Encrypted PDFs and ZIP members are reported and not decrypted.\n\nThe web UI has no authentication. Bind it to localhost unless you actually want other hosts to upload files to it.\n\n## Run it locally\n\nYou need Python 3.11+, and system packages for the scanners:\n\n```bash\nsudo apt-get install -y yara libyara-dev clamav clamav-daemon\nsudo freshclam\npython3 -m venv .venv\nsource .venv/bin/activate\npip install -e \".[dev]\"\n```\n\nStart `clamd` if you can. Scans then use `clamdscan` instead of reloading the database for every file. The socket default is `/var/run/clamav/clamd.ctl` (`FILEDOCTOR_CLAMD_SOCKET` overrides it).\n\n```bash\nfiledoctor scan tests/fixtures\nfiledoctor scan ./some-directory --cloud\nfiledoctor scan ./drop --json\nfiledoctor scan ./drop --vt --model gpt-4o-mini\nfiledoctor serve\n```\n\n`--vt` looks up each SHA-256 at `GET https://www.virustotal.com/api/v3/files/{sha256}`. Set `VIRUSTOTAL_API_KEY` in the environment. There is no request body. See `.env.example`.\n\nThe web UI is [http://127.0.0.1:8847](http://127.0.0.1:8847) unless `PORT` is set. The server listens on `0.0.0.0` so a container platform can route traffic to it. Drag a file or a folder. The estimate is streamed back before each file's parse and signature results. Uploads are stored under a temp directory and deleted when the response finishes.\n\nExit codes: `0` when nothing is malicious or suspicious, `1` when something is, `2` when the path or the config is wrong.\n\n## Docker\n\nThe image matches the local tool: Python, YARA, ClamAV, the price sheet, and the bundled EICAR rule. The entrypoint runs `freshclam` if the database is missing, starts `clamd`, then drops to the `filedoctor` user.\n\n```bash\ndocker build -t filedoctor .\ndocker run --rm -p 8847:8847 filedoctor\ndocker run --rm -v \"$PWD:/data:ro\" filedoctor scan /data/tests/fixtures\ndocker run --rm -e PORT=8847 -p 8847:8847 filedoctor serve --host 0.0.0.0\n```\n\n`--cloud` on a VM is still a local scan plus a price. Putting the container on a cloud host does not send files to a model provider.\n\n## YARA rules\n\nThe bundled rule is `MALW_Eicar.yar` from [Yara-Rules/rules](https://github.com/Yara-Rules/rules), GPL-2.0, copied verbatim. The license is in `filedoctor/rules/LICENSE.GPL-2.0`. File Doctor's own code is MIT.\n\nClamAV is the broad signature set (after `freshclam`). For the rest of the community rules:\n\n```bash\nscripts/fetch-yara-rules.sh\n```\n\nThat clones the ruleset into `third_party/yara-rules`. File Doctor compiles each `.yar` it can and skips rules that need includes or externals it does not have. `FILEDOCTOR_YARA_RULES` adds another directory. Rules with meta `filedoctor_class = \"trait\"` are traits; everything else in a loaded ruleset counts as a malware-class match.\n\n## Tests\n\n```bash\npytest -q\n```\n\nThe suite includes the EICAR test string (YARA, and ClamAV when the daemon or `clamscan` and the signature database are installed), `tests/fixtures/clean.txt`, `tests/fixtures/broken.json` (line 4), and `tests/fixtures/macro.docx` (a `vbaProject.bin` stub, not a macro that does anything). It also checks that a Python file and a shell script are not executed, that a ZIP bomb is not inflated, that PDF JavaScript is flagged, and that a VirusTotal request is a GET of the hash with an empty body.\n\nCI installs YARA and runs pytest. It does not download the ClamAV database.\n\n## Known gaps\n\n- No behavioral detonation. New malware with no signature and none of the structural traits above is reported clean.\n- The full Yara-Rules tree is not vendored. Many of those rules do not compile alone, and some are noisy. Fetch them if you want the extra coverage.\n- There is no JavaScript or C parser beyond brace balance, and no unpacker for RAR or 7z.\n- Macro detection does not decompile VBA and does not decide whether a macro is malicious. Plenty of ordinary office files contain macros; those are marked suspicious on purpose.\n- The cloud figure is an estimate, not an invoice. It will drift when providers change prices and you have not edited the config. It will also miss tokenizer differences and thinking tokens.\n- VirusTotal cannot see a file it has never been given. This app will not upload the file to create that report.\n- The CPU estimate is not calibrated against your machine.\n- The web UI is a single local page. It is not a multi-user service and it does not keep scan history.\n",
+  "readmeSections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "markdown": "# File Doctor\n\nFile Doctor looks at a file or a folder and does three things:\n\n1. **Debug.** It identifies the type from magic bytes, then parses the formats it knows. Errors include a line, a column, or a byte offset when the parser has one.\n2. **Estimate.** Before that parsing, and before ClamAV or YARA run, it prints what a local scan costs (nothing, plus a CPU-time estimate) and what a cloud write-up would cost (configured model token prices, plus a VirusTotal hash-lookup price).\n3. **Malware check.** ClamAV, YARA, SHA-256, and risky structural traits. An optional VirusTotal lookup sends the hash only.\n\nBuilt for Adam Colyer. It runs on your machine, or in the same Docker image on a cloud VM. This build does not upload file contents to a model or to a scanner."
+    },
+    {
+      "id": "local-and-cloud",
+      "title": "Local and cloud",
+      "markdown": "**Local** means the parsers, ClamAV, and YARA run here. The dollar cost is `$0`. The CPU figure is a planning model from `config/pricing.yaml` (`local.cpu_ms`), not a measured benchmark. `clamd` is used when its socket exists; otherwise `clamscan` starts a new process per file and is much slower.\n\n**Cloud**, in this project, means two different things:\n\n- Running this same app on a VM or container host. Use the Dockerfile. The scan still happens inside that container.\n- The `--cloud` flag (and the web checkbox). That selects the cloud column as the headline price. It does **not** call an LLM and it does **not** upload bytes. The number is what the configured model would charge for the token estimate, plus the configured scanner lookup price.\n\nToken math, also from the config:\n\n- Text-like files: about 4 characters per token, plus a fixed prompt and a fixed output allowance per file.\n- Binary files: a flat structural-summary token count, not the raw bytes. A real cloud job that uploaded a PDF or a disk image would cost more than this sheet, and this app will not do that upload.\n- Cache discounts, batch rates, regional uplifts, and search-grounding fees are not included.\n- Gemini output prices include thinking tokens. The estimate does not add thinking tokens beyond `output_tokens_per_file`.\n\nPrices were read on **2026-11-11** from the provider pages named in `config/pricing.yaml`. Edit that file when a rate changes. File Doctor does not fetch prices itself. Gemini 4 Argon has a second tier that starts on 2026-12-01, and Gemini 3.8 Flash has one that starts on 2027-01-01, because those pages published both rates. Claude Haiku 5.5 switches to the higher rate above 100,000 input tokens.\n\nVirusTotal's public API has no per-lookup fee (`usd_per_lookup: \"0\"`). It is limited to 500 requests per day and 4 per minute, and the public terms forbid commercial use. Premium plans are subscriptions; VirusTotal does not publish a per-hash price. If you have a contracted rate, put it in `usd_per_lookup`."
+    },
+    {
+      "id": "what-a-scan-will-and-will-not-trust",
+      "title": "What a scan will and will not trust",
+      "markdown": "Binary types (PDF, images, ZIP, Office packages, PE, ELF, Mach-O, OLE, gzip) come from magic bytes. The extension never overrides that. Text formats share one signature, so JSON, YAML, XML, CSV, and source are classified from the content. The extension is only a hint after the bytes have been read: a file named `notes.json` is validated as JSON, and a file named `photo.jpg` whose bytes are a PE executable is reported as a PE.\n\n| Format | How it is checked |\n| --- | --- |\n| JSON | `json.loads`, with line, column, and offset |\n| YAML | PyYAML safe loader, aliases rejected |\n| XML | defusedxml (entities that expand are rejected) |\n| CSV | column counts, with the row number |\n| Python | `ast.parse` (this compiles nothing and runs nothing) |\n| JS, C-like source | brace and quote balance only |\n| PDF | pypdf, plus a byte scan for JavaScript, launch, and open actions |\n| Images | Pillow, with a pixel cap |\n| Office / ZIP | central directory only until sizes look safe; then small XML parts |\n| OLE | olefile stream list, plus a search for a VBA project |\n| gzip | inflate with a hard output cap |\n| RAR, 7z | recognized, not unpacked |\n\nRisky traits, which make the verdict **suspicious** even when no signature matches:\n\n- Office macros (`vbaProject.bin` or an OLE `_VBA_PROJECT` stream). The macro is not run.\n- Executables whose extension is not an executable extension.\n- Double extensions such as `invoice.pdf.exe`.\n- JavaScript or a launch action inside a PDF. The script is not run.\n- Archive or image bombs (compression ratio, claimed uncompressed size, member count, pixel cap).\n\nVerdicts:\n\n- **malicious** — ClamAV reported a signature, a YARA rule in the malware class matched, or VirusTotal's report has a malicious count.\n- **suspicious** — a high-severity trait, and no signature hit.\n- **clean** — neither of the above. Read the limits below before you treat that as permission to open the file."
+    },
+    {
+      "id": "limits-that-are-true",
+      "title": "Limits that are true",
+      "markdown": "Signature scanners miss malware they have not seen. A clean result means these signatures did not match. It does not mean the file is safe to run, and File Doctor will not run it to find out.\n\nThe parser sandbox is a child process with a timeout and a CPU rlimit. It is not a virtual machine. A bug in a parser could still crash that child; the parent kills it when the timeout fires. Native apps (Office, Acrobat, image viewers, shells) are never launched.\n\nDefault caps live in `config/limits.yaml`: 25 MB per file, 500 files, 100 MB claimed uncompressed data in a ZIP, compression ratio over 100:1 on members larger than 1 MB, 8 MB per extracted XML part, 20 megapixels. Symlinks discovered while walking a directory are skipped. Encrypted PDFs and ZIP members are reported and not decrypted.\n\nThe web UI has no authentication. Bind it to localhost unless you actually want other hosts to upload files to it."
+    },
+    {
+      "id": "run-it-locally",
+      "title": "Run it locally",
+      "markdown": "You need Python 3.11+, and system packages for the scanners:\n\n```bash\nsudo apt-get install -y yara libyara-dev clamav clamav-daemon\nsudo freshclam\npython3 -m venv .venv\nsource .venv/bin/activate\npip install -e \".[dev]\"\n```\n\nStart `clamd` if you can. Scans then use `clamdscan` instead of reloading the database for every file. The socket default is `/var/run/clamav/clamd.ctl` (`FILEDOCTOR_CLAMD_SOCKET` overrides it).\n\n```bash\nfiledoctor scan tests/fixtures\nfiledoctor scan ./some-directory --cloud\nfiledoctor scan ./drop --json\nfiledoctor scan ./drop --vt --model gpt-4o-mini\nfiledoctor serve\n```\n\n`--vt` looks up each SHA-256 at `GET https://www.virustotal.com/api/v3/files/{sha256}`. Set `VIRUSTOTAL_API_KEY` in the environment. There is no request body. See `.env.example`.\n\nThe web UI is [http://127.0.0.1:8847](http://127.0.0.1:8847) unless `PORT` is set. The server listens on `0.0.0.0` so a container platform can route traffic to it. Drag a file or a folder. The estimate is streamed back before each file's parse and signature results. Uploads are stored under a temp directory and deleted when the response finishes.\n\nExit codes: `0` when nothing is malicious or suspicious, `1` when something is, `2` when the path or the config is wrong."
+    },
+    {
+      "id": "docker",
+      "title": "Docker",
+      "markdown": "The image matches the local tool: Python, YARA, ClamAV, the price sheet, and the bundled EICAR rule. The entrypoint runs `freshclam` if the database is missing, starts `clamd`, then drops to the `filedoctor` user.\n\n```bash\ndocker build -t filedoctor .\ndocker run --rm -p 8847:8847 filedoctor\ndocker run --rm -v \"$PWD:/data:ro\" filedoctor scan /data/tests/fixtures\ndocker run --rm -e PORT=8847 -p 8847:8847 filedoctor serve --host 0.0.0.0\n```\n\n`--cloud` on a VM is still a local scan plus a price. Putting the container on a cloud host does not send files to a model provider."
+    },
+    {
+      "id": "yara-rules",
+      "title": "YARA rules",
+      "markdown": "The bundled rule is `MALW_Eicar.yar` from [Yara-Rules/rules](https://github.com/Yara-Rules/rules), GPL-2.0, copied verbatim. The license is in `filedoctor/rules/LICENSE.GPL-2.0`. File Doctor's own code is MIT.\n\nClamAV is the broad signature set (after `freshclam`). For the rest of the community rules:\n\n```bash\nscripts/fetch-yara-rules.sh\n```\n\nThat clones the ruleset into `third_party/yara-rules`. File Doctor compiles each `.yar` it can and skips rules that need includes or externals it does not have. `FILEDOCTOR_YARA_RULES` adds another directory. Rules with meta `filedoctor_class = \"trait\"` are traits; everything else in a loaded ruleset counts as a malware-class match."
+    },
+    {
+      "id": "tests",
+      "title": "Tests",
+      "markdown": "```bash\npytest -q\n```\n\nThe suite includes the EICAR test string (YARA, and ClamAV when the daemon or `clamscan` and the signature database are installed), `tests/fixtures/clean.txt`, `tests/fixtures/broken.json` (line 4), and `tests/fixtures/macro.docx` (a `vbaProject.bin` stub, not a macro that does anything). It also checks that a Python file and a shell script are not executed, that a ZIP bomb is not inflated, that PDF JavaScript is flagged, and that a VirusTotal request is a GET of the hash with an empty body.\n\nCI installs YARA and runs pytest. It does not download the ClamAV database."
+    },
+    {
+      "id": "known-gaps",
+      "title": "Known gaps",
+      "markdown": "- No behavioral detonation. New malware with no signature and none of the structural traits above is reported clean.\n- The full Yara-Rules tree is not vendored. Many of those rules do not compile alone, and some are noisy. Fetch them if you want the extra coverage.\n- There is no JavaScript or C parser beyond brace balance, and no unpacker for RAR or 7z.\n- Macro detection does not decompile VBA and does not decide whether a macro is malicious. Plenty of ordinary office files contain macros; those are marked suspicious on purpose.\n- The cloud figure is an estimate, not an invoice. It will drift when providers change prices and you have not edited the config. It will also miss tokenizer differences and thinking tokens.\n- VirusTotal cannot see a file it has never been given. This app will not upload the file to create that report.\n- The CPU estimate is not calibrated against your machine.\n- The web UI is a single local page. It is not a multi-user service and it does not keep scan history."
+    }
+  ],
+  "licenseText": "MIT License\n\nCopyright (c) 2026 Adam Colyer\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+  "dockerfile": "FROM ubuntu:24.04\n\nENV DEBIAN_FRONTEND=noninteractive \\\n    PYTHONDONTWRITEBYTECODE=1 \\\n    PYTHONUNBUFFERED=1 \\\n    PIP_DISABLE_PIP_VERSION_CHECK=1 \\\n    PORT=8847 \\\n    PATH=\"/opt/venv/bin:$PATH\"\n\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n      python3 \\\n      python3-pip \\\n      python3-venv \\\n      python3-dev \\\n      gcc \\\n      ca-certificates \\\n      yara \\\n      libyara-dev \\\n      clamav \\\n      clamav-daemon \\\n      clamdscan \\\n    && rm -rf /var/lib/apt/lists/* \\\n    && freshclam || true \\\n    && chmod -R a+rX /var/lib/clamav\n\nRUN python3 -m venv /opt/venv\n\nWORKDIR /app\nCOPY pyproject.toml README.md LICENSE ./\nCOPY filedoctor ./filedoctor\nCOPY config ./config\nCOPY third_party ./third_party\n\nRUN pip install --no-cache-dir . \\\n    && useradd --create-home --shell /usr/sbin/nologin filedoctor \\\n    && chmod -R a+rX /opt/venv /app\n\nCOPY docker/entrypoint.sh /entrypoint.sh\nRUN chmod 755 /entrypoint.sh\n\nEXPOSE 8847\nHEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \\\n  CMD python3 -m filedoctor health\n\nENTRYPOINT [\"/entrypoint.sh\"]\nCMD [\"serve\", \"--host\", \"0.0.0.0\"]\n",
+  "entrypoint": "#!/bin/sh\n# Start ClamAV if we are root, then run File Doctor as the filedoctor user.\n# The scan itself never uploads file contents.\nset -eu\nif [ \"$(id -u)\" = 0 ]; then\n  if [ ! -s /var/lib/clamav/main.cvd ] && [ ! -s /var/lib/clamav/main.cld ]; then\n    freshclam || true\n  fi\n  mkdir -p /var/run/clamav /var/log/clamav\n  chown clamav:clamav /var/run/clamav /var/log/clamav 2>/dev/null || true\n  if [ ! -S /var/run/clamav/clamd.ctl ]; then\n    clamd || true\n    i=0\n    while [ ! -S /var/run/clamav/clamd.ctl ] && [ \"$i\" -lt 50 ]; do\n      i=$((i + 1))\n      sleep 0.2\n    done\n  fi\n  exec runuser -u filedoctor -- python3 -m filedoctor \"$@\"\nfi\nexec python3 -m filedoctor \"$@\"\n",
+  "fetchYara": "#!/bin/sh\n# Clone the Yara-Rules community ruleset (GPL-2.0) into third_party/yara-rules.\n# File Doctor compiles every .yar file it can and skips the ones that need\n# includes or externals it does not have. Re-run this when you want newer rules.\nset -eu\nroot=$(CDPATH= cd -- \"$(dirname \"$0\")/..\" && pwd)\ndest=\"$root/third_party/yara-rules\"\ntmp=$(mktemp -d)\ngit clone --depth 1 https://github.com/Yara-Rules/rules.git \"$tmp/rules\"\nrm -rf \"$dest\"\nmkdir -p \"$(dirname \"$dest\")\"\nmv \"$tmp/rules\" \"$dest\"\nrm -rf \"$tmp\"\necho \"Yara-Rules is in $dest\"\n",
+  "limitsYaml": "# Safety limits. File Doctor refuses to open anything past these caps and\n# does not launch the file in its native application.\nmax_file_bytes: 26214400\nmax_files: 500\nmax_archive_members: 2000\nmax_archive_uncompressed_bytes: 104857600\nmax_compression_ratio: 100\nmax_member_bytes: 8388608\nmax_image_pixels: 20000000\nparse_timeout_seconds: 8\nmax_csv_rows: 100000\nyara_timeout_seconds: 15\nclam_timeout_seconds: 120\nvt_timeout_seconds: 20\n",
+  "pricingYaml": "# File Doctor price sheet. Amounts are US dollars.\n# File Doctor does not fetch prices at runtime. Edit this file when a provider\n# changes a rate. Each model records the page the number came from and the day\n# it was read (2026-11-11).\n#\n# Token rates below are standard (not batch, flex, priority, or regional) prices\n# per 1,000,000 tokens. Cached-input discounts are not included.\n# OpenAI figures are the standard Input / Output columns, not the long-context\n# or Fast columns: https://developers.openai.com/api/docs/pricing\n# Anthropic figures are Claude API global base rates:\n# https://platform.claude.com/docs/en/about-claude/pricing\n# Google figures are Gemini Developer API paid-tier standard rates:\n# https://ai.google.dev/gemini-api/docs/pricing\n\ntokens:\n  # OpenAI's published rule of thumb: about 4 characters per token for English text.\n  chars_per_token: 4\n  # Fixed prompt that would wrap a file if a cloud model were asked to write a report.\n  prompt_overhead_tokens: 350\n  # Assumed completion size per file. Real completions vary. Thinking tokens on\n  # Gemini are billed as output; this allowance does not add extra thinking tokens.\n  output_tokens_per_file: 800\n  # Binary files are not priced as raw bytes. A cloud run would send a structural\n  # summary (type, size, headers, parser findings), not the file body.\n  binary_summary_tokens: 1200\n\nlocal:\n  # ClamAV and YARA have no per-scan license fee.\n  usd: \"0\"\n  notes: >-\n    Local CPU time is a planning model owned by this config, not a published\n    benchmark. clamscan pays a process start on every file; clamd is used when\n    its socket is present.\n  cpu_ms:\n    base: 50\n    per_file: 35\n    per_mb_parse: 20\n    per_mb_yara: 12\n    clamscan: 250\n    clamd: 40\n\nscanners:\n  # Source: https://docs.virustotal.com/reference/public-vs-premium-api\n  # Read: 2026-11-11\n  # The public API has no per-request price. It allows 500 requests/day and\n  # 4 requests/minute, and must not be used in commercial products or services.\n  # Premium is sold as a subscription. VirusTotal does not publish a per-hash\n  # rate; put your contracted per-lookup price in usd_per_lookup if you have one.\n  - id: virustotal-hash-lookup\n    provider: virustotal\n    uploads_content: false\n    usd_per_lookup: \"0\"\n    source_url: https://docs.virustotal.com/reference/public-vs-premium-api\n    source_date: \"2026-11-11\"\n    env_var: VIRUSTOTAL_API_KEY\n    rate_limit: \"500/day and 4/minute on the public API\"\n    notes: >-\n      Hash lookup only (GET /api/v3/files/{sha256}). File Doctor never POSTs\n      file bytes to VirusTotal. A full cloud estimate includes one lookup per\n      file. The lookup runs only when you pass --vt or tick the checkbox.\n\nmodels:\n  # Source: https://developers.openai.com/api/docs/pricing\n  # Read: 2026-11-11. Standard tier, short/simple input and output columns.\n  - id: gpt-4o-mini\n    provider: openai\n    source_url: https://developers.openai.com/api/docs/pricing\n    source_date: \"2026-11-11\"\n    notes: Standard tier. Batch is cheaper and is not what this row prices.\n    tiers:\n      - input_usd_per_million: \"0.15\"\n        output_usd_per_million: \"0.60\"\n\n  # Source: https://developers.openai.com/api/docs/pricing\n  # Read: 2026-11-11.\n  - id: gpt-4.1-mini\n    provider: openai\n    default: true\n    source_url: https://developers.openai.com/api/docs/pricing\n    source_date: \"2026-11-11\"\n    notes: Standard tier. This is the default model for the headline cloud figure.\n    tiers:\n      - input_usd_per_million: \"0.40\"\n        output_usd_per_million: \"1.60\"\n\n  # Source: https://developers.openai.com/api/docs/pricing\n  # Read: 2026-11-11.\n  - id: gpt-4.1\n    provider: openai\n    source_url: https://developers.openai.com/api/docs/pricing\n    source_date: \"2026-11-11\"\n    notes: Standard tier.\n    tiers:\n      - input_usd_per_million: \"2.00\"\n        output_usd_per_million: \"8.00\"\n\n  # Source: https://platform.claude.com/docs/en/about-claude/pricing\n  # Read: 2026-11-11. Global Claude API base rates, not US-only and not batch.\n  - id: claude-haiku-5.5\n    provider: anthropic\n    source_url: https://platform.claude.com/docs/en/about-claude/pricing\n    source_date: \"2026-11-11\"\n    notes: >-\n      Prompts up to 100,000 tokens use the lower rate. Prompts over 100,000\n      tokens use the higher rate. Cache writes are not included.\n    tiers:\n      - max_input_tokens: 100000\n        input_usd_per_million: \"0.10\"\n        output_usd_per_million: \"0.50\"\n      - input_usd_per_million: \"0.50\"\n        output_usd_per_million: \"2.50\"\n\n  # Source: https://platform.claude.com/docs/en/about-claude/pricing\n  # Read: 2026-11-11.\n  - id: claude-sonnet-5.5\n    provider: anthropic\n    source_url: https://platform.claude.com/docs/en/about-claude/pricing\n    source_date: \"2026-11-11\"\n    notes: Standard global base rate. The launch price is now the standing price.\n    tiers:\n      - input_usd_per_million: \"2.00\"\n        output_usd_per_million: \"10.00\"\n\n  # Source: https://ai.google.dev/gemini-api/docs/pricing\n  # Read: 2026-11-11. Paid tier, standard column. Text / image / video / audio input.\n  - id: gemini-3.5-flash-lite\n    provider: google\n    source_url: https://ai.google.dev/gemini-api/docs/pricing\n    source_date: \"2026-11-11\"\n    notes: >-\n      Paid standard tier. Output price includes thinking tokens; this sheet\n      does not add thinking tokens beyond output_tokens_per_file. Grounding\n      with Google Search is a separate fee and is not included.\n    tiers:\n      - input_usd_per_million: \"0.30\"\n        output_usd_per_million: \"2.50\"\n\n  # Source: https://ai.google.dev/gemini-api/docs/pricing\n  # Read: 2026-11-11. Paid standard tier. The page lists a rate through\n  # 2026-12-31 and a higher rate starting 2027-01-01.\n  - id: gemini-3.8-flash\n    provider: google\n    source_url: https://ai.google.dev/gemini-api/docs/pricing\n    source_date: \"2026-11-11\"\n    notes: Paid standard tier. Output includes thinking tokens. Grounding is extra.\n    tiers:\n      - effective_until: \"2026-12-31\"\n        input_usd_per_million: \"0.75\"\n        output_usd_per_million: \"3.75\"\n      - effective_from: \"2027-01-01\"\n        input_usd_per_million: \"1.50\"\n        output_usd_per_million: \"7.50\"\n\n  # Source: https://ai.google.dev/gemini-api/docs/pricing\n  # Read: 2026-11-11. Paid standard tier. The page lists a promotional rate\n  # through 2026-11-30 and a higher rate starting 2026-12-01. Not on the free tier.\n  - id: gemini-4-argon\n    provider: google\n    source_url: https://ai.google.dev/gemini-api/docs/pricing\n    source_date: \"2026-11-11\"\n    notes: >-\n      Paid standard tier. The model description says long-decode generation up\n      to 1M tokens. Output includes thinking tokens. Grounding is extra.\n    tiers:\n      - effective_until: \"2026-11-30\"\n        input_usd_per_million: \"2.00\"\n        output_usd_per_million: \"10.00\"\n      - effective_from: \"2026-12-01\"\n        input_usd_per_million: \"4.00\"\n        output_usd_per_million: \"20.00\"\n",
+  "yaraRule": "rule eicar \n{\n\tmeta:\n\t\tdescription = \"Rule to detect Eicar pattern\"\n\t\tauthor = \"Marc Rivero | @seifreed\"\n\t\thash1 = \"275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f\"\n\n\tstrings:\n\t\t$s1 = \"X5O!P%@AP[4\\\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*\" fullword ascii\n\n\tcondition:\n\t\tall of them\n}\n",
+  "yaraReadme": "# Bundled YARA rules\n\n`MALW_Eicar.yar` is copied verbatim from the Yara-Rules project:\n\nhttps://github.com/Yara-Rules/rules/blob/master/malware/MALW_Eicar.yar\n\nThat ruleset is GPL-2.0. The license text is `LICENSE.GPL-2.0` in this directory.\nFile Doctor's own code is MIT and is not a derivative of these rules. The rules\nare data the scanner compiles.\n\nTo add the rest of the ruleset, run `scripts/fetch-yara-rules.sh`. File Doctor\nloads every `*.yar` file it can compile from this directory, from\n`third_party/yara-rules`, and from `FILEDOCTOR_YARA_RULES`.\n",
+  "fixturesReadme": "# Fixtures\n\n`eicar.com` is the 68-byte EICAR anti-malware test string. It is not a virus.\nScanners are supposed to detect it. See https://www.eicar.org/download-anti-malware-testfile/\n\n`clean.txt` is ordinary text.\n\n`broken.json` is JSON with a trailing comma so the parser has a line and column to report.\n\n`macro.docx` is a tiny Office Open XML package that contains `word/vbaProject.bin`.\nThe binary is an OLE header stub, not a macro that does anything. File Doctor\nshould flag the macro part and must not open the file in Office.\n",
+  "testWorkflow": "name: tests\n\non:\n  push:\n  pull_request:\n\nconcurrency:\n  group: tests-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:\n  pytest:\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.12\"\n          cache: pip\n      - name: Install YARA\n        run: sudo apt-get update && sudo apt-get install -y yara libyara-dev\n      - name: Install File Doctor\n        run: pip install -e \".[dev]\"\n      - name: Test\n        run: pytest -q\n",
+  "pagesUrl": "https://acolyer13.github.io/file-doctor/",
+  "repoUrl": "https://github.com/AColyer13/file-doctor"
+}
